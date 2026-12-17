@@ -54,6 +54,24 @@ Or double-click **`install.cmd`**. Then open a **new chat** in your AI tool so t
 | Remove everything it added | `.\install.ps1 -Uninstall` |
 | Dry run in a throwaway folder | `.\install.ps1 -HomeDir C:\temp\fakehome` |
 
+### HOD team mode (planning with agents)
+
+Installed for Codex, Antigravity and Claude Code. Small tasks are done by one agent. When you write the word **plan**, the HOD flow runs: an analyst gathers facts, **two architects plan in parallel** (LEAN and ROBUST), the main agent merges them into one plan, a verifier checks it twice, and you approve before anything is built.
+
+Also installed: backend, database, ERP, workflow, auth, devops and performance skills. Agents pick the matching skill from its description, so you never name a skill.
+
+### For an AI agent asked to "install this repo"
+
+Windows only (PowerShell). Run exactly:
+
+```powershell
+git clone https://github.com/mansoor-farooq/Ai-skilled-Agents.git
+cd Ai-skilled-Agents
+powershell -NoProfile -ExecutionPolicy Bypass -File .\install.ps1
+```
+
+Then tell the user to open a **new chat** in each tool. To check, run `powershell -File $env:USERPROFILE\.claude\hod\selftest.ps1` (expects `ALL PASS`). Do not edit files outside the paths the installer prints.
+
 **Safe by design**
 - Your existing rule files are **kept** and **backed up** (`*.bak-superrules-<time>`).
 - The rules live inside marker comments, so re-running **updates** instead of duplicating.

@@ -40,7 +40,9 @@ foreach ($f in $files) {
   $old = if (Test-Path $f) { [IO.File]::ReadAllText($f, $utf8) } else { '' }
 
   $clean = [regex]::Replace($old, $pattern, '').TrimEnd()
-  $new = if ($Uninstall) { $clean } else { (($clean, '', $block) -join "`r`n").TrimStart() }
+  $new = if ($Uninstall) { $clean }
+         elseif ($old -match $pattern) { [regex]::Replace($old, $pattern, { param($m) $block }) }
+         else { (($clean, '', $block) -join "`r`n").TrimStart() }
   if ($new -and -not $new.EndsWith("`n")) { $new += "`r`n" }
 
   if ($new -eq $old) { Write-Host "[skip] $f (already up to date)"; continue }
@@ -80,6 +82,47 @@ if ($Uninstall) {
   New-Item -ItemType Directory -Path $helper -Force | Out-Null
   Copy-Item (Join-Path $PSScriptRoot 'scripts') $helper -Recurse -Force
   Write-Host "[scripts] $helper\scripts"
+}
+
+# --- HOD kit for Codex and Antigravity: rules block, agents, hod-plan skill (source: .\hod\<tool>) ---
+$hodSrcRoot = Join-Path $PSScriptRoot 'hod'
+$hodTargets = @()
+if ($Target -in 'all','both','codex') {
+  $hodTargets += @{ Src='codex'; Md=(Join-Path $HomeDir '.codex\AGENTS.md'); Agents=(Join-Path $HomeDir '.codex\agents'); Skills=(Join-Path $HomeDir '.codex\skills') }
+}
+if ($Target -in 'all','both','antigravity') {
+  $hodTargets += @{ Src='antigravity'; Md=(Join-Path $HomeDir '.gemini\GEMINI.md'); Agents=(Join-Path $HomeDir '.gemini\agents'); Skills=(Join-Path $HomeDir '.gemini\config\skills') }
+}
+$hBegin = '<!-- hod:start -->'; $hEnd = '<!-- hod:end -->'
+$hPattern = [regex]::Escape($hBegin) + '[\s\S]*?' + [regex]::Escape($hEnd)
+foreach ($t in $hodTargets) {
+  $src = Join-Path $hodSrcRoot $t.Src
+  if (-not (Test-Path $src)) { continue }
+  $old = if (Test-Path $t.Md) { [IO.File]::ReadAllText($t.Md, $utf8) } else { '' }
+  $clean = [regex]::Replace($old, $hPattern, '').TrimEnd()
+  $new = $clean
+  if (-not $Uninstall) {
+    $hodBlock = [IO.File]::ReadAllText((Join-Path $src 'HOD_RULES.md'), $utf8).Trim()
+    $new = if ($old -match $hPattern) { [regex]::Replace($old, $hPattern, { param($m) $hodBlock }) }
+           else { (($clean, '', $hodBlock) -join "`r`n").TrimStart() }
+  }
+  if ($new -and -not $new.EndsWith("`n")) { $new += "`r`n" }
+  if ($new -ne $old) {
+    New-Item -ItemType Directory -Path (Split-Path $t.Md) -Force | Out-Null
+    if (Test-Path $t.Md) { $bak = "$($t.Md).bak-hod-$(Get-Date -Format 'yyyyMMdd-HHmmss')"; Copy-Item $t.Md $bak; Write-Host "[backup] $bak" }
+    [IO.File]::WriteAllText($t.Md, $new, $utf8)
+    Write-Host ("[{0}] {1}" -f ($(if ($Uninstall) {'hod removed'} else {'hod installed'}), $t.Md))
+  } else { Write-Host "[skip] $($t.Md) (HOD block up to date)" }
+  foreach ($f in Get-ChildItem (Join-Path $src 'agents') -File) {
+    $to = Join-Path $t.Agents $f.Name
+    if ($Uninstall) { if (Test-Path $to) { Remove-Item $to -Force; Write-Host "[removed] $to" } }
+    else { New-Item -ItemType Directory -Path $t.Agents -Force | Out-Null; Copy-Item $f.FullName $to -Force; Write-Host "[hod-agent] $to" }
+  }
+  foreach ($d in Get-ChildItem (Join-Path $src 'skills') -Directory) {
+    $to = Join-Path $t.Skills $d.Name
+    if ($Uninstall) { if (Test-Path $to) { Remove-Item $to -Recurse -Force; Write-Host "[removed] $to" } }
+    else { New-Item -ItemType Directory -Path $to -Force | Out-Null; Copy-Item (Join-Path $d.FullName '*') $to -Recurse -Force; Write-Host "[hod-skill] $to" }
+  }
 }
 
 # --- Claude Code: HOD agents, plan-pro skill, selftest, and the HOD rules block in CLAUDE.md ---

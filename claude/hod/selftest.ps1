@@ -33,7 +33,8 @@ if ($m.Success) {
     Check ($b -le 2200) "HOD always-on block $b B <= 2200 (~$([int]($b/4)) tokens)"
 }
 
-$set = Get-Content (Join-Path $root 'settings.json') -Raw
+$sp = Join-Path $root 'settings.json'
+$set = if (Test-Path $sp) { Get-Content $sp -Raw } else { '' }
 Check ($set -notmatch 'hod') 'no HOD dependency on hooks (update-safe)'
 
 if ($fail -eq 0) { 'ALL PASS' } else { "$fail FAILED"; exit 1 }
