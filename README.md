@@ -2,14 +2,14 @@
 
 # 🧠 AI Skilled Agents
 
-### AGENTS.md rules, agent skills and an HOD planning team for Codex, Antigravity (Gemini) and Claude Code
+### AGENTS.md rules, agent skills and an HOD planning team for Codex and Antigravity (Gemini), with optional Claude Code support
 
 **Make your AI coding agent plan first, compare two real designs, verify with evidence, and stop saying "done" when it is not. One-click install, no hooks, no network calls.**
 
 [![License: MIT](https://img.shields.io/badge/License-MIT-green.svg)](LICENSE)
 ![Skills](https://img.shields.io/badge/skills-16-blue)
 ![Agents](https://img.shields.io/badge/HOD%20agents-analyst%20%7C%20architect%20%7C%20verifier%20%7C%20developer-purple)
-![Tools](https://img.shields.io/badge/tools-Codex%20%7C%20Antigravity%20%7C%20Claude%20Code-orange)
+![Tools](https://img.shields.io/badge/tools-Codex%20%7C%20Antigravity%20(Claude%20Code%20opt--in)-orange)
 ![Platform](https://img.shields.io/badge/platform-Windows%20%2B%20PowerShell-lightgrey)
 ![Hooks](https://img.shields.io/badge/hooks-none-success)
 
@@ -59,9 +59,9 @@ Or double-click **`install.cmd`**. Then open a **new chat** in each tool so the 
 
 | Option | Command |
 |---|---|
-| Everything (default): Codex, Antigravity, Claude Code | `.\install.ps1` |
-| Codex + Antigravity only | `.\install.ps1 -Target both` |
-| Codex only / Antigravity only / Claude Code only | `-Target codex` / `-Target antigravity` / `-Target claude` |
+| Default: Codex + Antigravity (Claude Code is **not** touched) | `.\install.ps1` |
+| Codex only / Antigravity only | `-Target codex` / `-Target antigravity` |
+| Claude Code too (opt-in, see token note) | `-Target all` or `-Target claude` |
 | Tools live on other drives | `.\install.ps1 -CodexDir D:\tools\codex -GeminiDir E:\ai\gemini -ClaudeDir E:\ai\claude` |
 | Remove everything it added | `.\install.ps1 -Uninstall` |
 | Dry run in a throwaway folder | `.\install.ps1 -HomeDir C:\temp\fakehome` |
@@ -82,7 +82,7 @@ cd Ai-skilled-Agents
 powershell -NoProfile -ExecutionPolicy Bypass -File .\install.ps1
 ```
 
-If a tool is not under the user's home folder, add `-CodexDir`, `-GeminiDir` or `-ClaudeDir` with its real path (ask the user if unsure). Then tell the user to open a **new chat** in each tool. To check Claude Code, run `powershell -File <clone>\claude\hod\selftest.ps1` (expects `ALL PASS`). Do not edit files outside the paths the installer prints.
+This installs Codex and Antigravity only and leaves Claude Code untouched. If a tool is not under the user's home folder, add `-CodexDir`, `-GeminiDir` or `-ClaudeDir` with its real path (ask the user if unsure). Then tell the user to open a **new chat** in each tool. Do not edit files outside the paths the installer prints.
 
 ---
 
@@ -116,7 +116,9 @@ You: "plan: <what you want>"
 |---|---|
 | **Codex** | 4 agents in `agents/*.toml` (analyst, architect, verifier, developer), `hod-plan` skill, rules block in `AGENTS.md` |
 | **Antigravity** | 3 agents in `agents/*.md`, `hod-plan` skill, rules block in `GEMINI.md` |
-| **Claude Code** | 3 agents, `plan-pro` skill, rules block in `CLAUDE.md`, `selftest.ps1` |
+| **Claude Code** (opt-in only: `-Target claude` or `all`) | 3 agents, `plan-pro` skill, rules block in `CLAUDE.md`, `selftest.ps1` |
+
+**Why Claude Code is opt-in:** sub-agent teams multiply token use, and Claude Code already plans well on its own. The default install leaves `~/.claude` completely untouched. Install it there only if you want it.
 
 Cost rules baked in: agents are read-only until you approve, reports stay under 40 lines, no agent is re-run on the same input, at most 6 agent calls per plan.
 
@@ -249,7 +251,7 @@ Run from a **fresh clone of the pull-request branch** on Windows 10, with the ki
 
 **How do I make Codex or Antigravity follow engineering rules every time?** Global instruction files (`AGENTS.md`, `GEMINI.md`) are read at the start of each chat. This kit installs a compact, tested block there and keeps your existing content.
 
-**Does it work with Claude Code subagents?** Yes. The HOD team installs as Claude Code subagents plus a `plan-pro` skill, and the rules go in `CLAUDE.md`.
+**Does it work with Claude Code subagents?** Yes, but only if you opt in (`-Target claude`). It is off by default because sub-agent teams use many tokens.
 
 **How does it reduce token use?** Work alone by default, read line ranges instead of whole files, load one skill at a time, cap agent reports at 40 lines, never re-run an agent on the same input. No fixed saving is promised.
 
@@ -259,7 +261,7 @@ Run from a **fresh clone of the pull-request branch** on Windows 10, with the ki
 
 **Can I edit the rules?** Yes. Edit `CORE_RULES.md`, `hod/*`, or any `skills/*/SKILL.md`, then run `install.ps1` again.
 
-**Which tools does it support?** Codex, Antigravity (Gemini) and Claude Code have installers. Any tool that reads `AGENTS.md`-style rules can use `CORE_RULES.md` and the skill files directly.
+**Which tools does it support?** Codex and Antigravity (Gemini) are installed by default; Claude Code is opt-in. Any tool that reads `AGENTS.md`-style rules can use `CORE_RULES.md` and the skill files directly.
 
 **Is it affiliated with an AI vendor?** No. Product names are used only to describe compatibility.
 
