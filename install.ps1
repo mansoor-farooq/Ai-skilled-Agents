@@ -8,14 +8,14 @@
   -Uninstall removes only that block. Existing content is kept and backed up first.
   No hooks are installed, so nothing can block a chat.
 .EXAMPLE
-  .\install.ps1                      # both tools
+  .\install.ps1                      # Codex + Antigravity (Claude Code is opt-in: -Target claude or all)
   .\install.ps1 -Target codex
   .\install.ps1 -Uninstall
   .\install.ps1 -HomeDir C:\temp\fakehome   # test without touching real files
   .\install.ps1 -CodexDir D:\tools\codex -GeminiDir E:\ai\gemini   # tools kept on other drives
 #>
 param(
-  [ValidateSet('all','both','codex','antigravity','claude')][string]$Target = 'all',
+  [ValidateSet('both','codex','antigravity','claude','all')][string]$Target = 'both',
   [switch]$Uninstall,
   [string]$HomeDir = $env:USERPROFILE,
   [string]$CodexDir,    # custom Codex folder (default: <home>\.codex, or $env:CODEX_HOME)
