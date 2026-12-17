@@ -41,7 +41,7 @@ AI coding agents (OpenAI Codex, Google Antigravity / Gemini, Claude Code and any
 | 🧑‍💼 **HOD planning team** | Say **plan**. An analyst gathers facts, **two architects plan in parallel** (LEAN and ROBUST), the main agent merges them into one better plan, a verifier checks it twice, **you approve** before anything is built. |
 | 🧰 **16 on-demand skills** | Debugging, code review, tests, architecture, safe change, security, plus backend API, database, ERP flows, workflows, auth/RBAC, DevOps, performance. Loaded only when the task needs them. |
 | 🎯 **Automatic skill choice** | You never name a skill. Each skill has a short trigger description, so the agent picks the matching one (UI, backend, database, ERP, workflow, auth, devops, performance). |
-| 🪙 **Token discipline** | Work alone by default. Agents are spawned only for real design, research or risky review. Always-on rules are about 1 KB. |
+| 🪙 **Token discipline** | Work alone by default. Agents are spawned only for real design, research or risky review. The always-on HOD block is under 1 KB (the global rules block is about 9 KB); skills and agents load on demand. |
 | 💾 **Any drive, any folder** | Tools installed on `D:`, `E:` or a custom path are supported with `-CodexDir`, `-GeminiDir`, `-ClaudeDir`. |
 | 🛡️ **Safe installer** | Backs up your files, updates in place (no duplicates), `-Uninstall` removes only what it added. |
 
