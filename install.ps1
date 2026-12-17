@@ -85,9 +85,10 @@ foreach ($sd in $skillDirs) {
   }
 }
 $helper = Join-Path $HomeDir '.super-rules-kit'
+# The helper is shared by Codex and Antigravity: remove it only when both go (all/both); never for -Target claude.
 if ($Uninstall) {
-  if (Test-Path $helper) { Remove-Item $helper -Recurse -Force; Write-Host "[removed] $helper" }
-} elseif (Test-Path (Join-Path $PSScriptRoot 'scripts')) {
+  if ($Target -in 'all','both' -and (Test-Path $helper)) { Remove-Item $helper -Recurse -Force; Write-Host "[removed] $helper" }
+} elseif ($Target -in 'all','both','codex','antigravity' -and (Test-Path (Join-Path $PSScriptRoot 'scripts'))) {
   New-Item -ItemType Directory -Path $helper -Force | Out-Null
   Copy-Item (Join-Path $PSScriptRoot 'scripts') $helper -Recurse -Force
   Write-Host "[scripts] $helper\scripts"
