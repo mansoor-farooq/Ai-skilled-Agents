@@ -1,6 +1,6 @@
 # HOD selftest: checks files, formats and size budgets. Run: powershell -File selftest.ps1
 $ErrorActionPreference = 'Stop'
-$root = Join-Path $env:USERPROFILE '.claude'
+$root = if ($env:CLAUDE_CONFIG_DIR) { $env:CLAUDE_CONFIG_DIR } else { Join-Path $env:USERPROFILE '.claude' }
 $fail = 0
 function Check($ok, $msg) { if ($ok) { "PASS  $msg" } else { "FAIL  $msg"; $script:fail++ } }
 
