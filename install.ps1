@@ -1,6 +1,6 @@
 <#
 .SYNOPSIS
-  Installs (or removes) the Super Rules block into Codex and Antigravity global rule files.
+  Installs (or removes) the Super Rules block into Codex and Antigravity global rule files, and the HOD agents/skill/rules into Claude Code (~\.claude).
 .DESCRIPTION
   Codex       -> <home>\.codex\AGENTS.md
   Antigravity -> <home>\.gemini\GEMINI.md
@@ -14,7 +14,7 @@
   .\install.ps1 -HomeDir C:\temp\fakehome   # test without touching real files
 #>
 param(
-  [ValidateSet('both','codex','antigravity')][string]$Target = 'both',
+  [ValidateSet('all','both','codex','antigravity','claude')][string]$Target = 'all',
   [switch]$Uninstall,
   [string]$HomeDir = $env:USERPROFILE
 )
@@ -31,8 +31,8 @@ $block = "$begin`r`n$rules`r`n$end"
 $pattern = [regex]::Escape($begin) + '[\s\S]*?' + [regex]::Escape($end)
 
 $files = @()
-if ($Target -in 'both','codex')       { $files += (Join-Path $HomeDir '.codex\AGENTS.md') }
-if ($Target -in 'both','antigravity') { $files += (Join-Path $HomeDir '.gemini\GEMINI.md') }
+if ($Target -in 'all','both','codex')       { $files += (Join-Path $HomeDir '.codex\AGENTS.md') }
+if ($Target -in 'all','both','antigravity') { $files += (Join-Path $HomeDir '.gemini\GEMINI.md') }
 
 foreach ($f in $files) {
   $dir = Split-Path $f
@@ -56,8 +56,8 @@ foreach ($f in $files) {
 # --- skills (loaded on demand, so they cost no tokens until used) and helper scripts ---
 $skillSrc = Join-Path $PSScriptRoot 'skills'
 $skillDirs = @()
-if ($Target -in 'both','codex')       { $skillDirs += (Join-Path $HomeDir '.codex\skills') }
-if ($Target -in 'both','antigravity') { $skillDirs += (Join-Path $HomeDir '.gemini\skills') }
+if ($Target -in 'all','both','codex')       { $skillDirs += (Join-Path $HomeDir '.codex\skills') }
+if ($Target -in 'all','both','antigravity') { $skillDirs += (Join-Path $HomeDir '.gemini\skills') }
 $names = if (Test-Path $skillSrc) { Get-ChildItem $skillSrc -Directory | Select-Object -ExpandProperty Name } else { @() }
 foreach ($sd in $skillDirs) {
   $legacy = Join-Path $sd 'sr-claude-handoff'
@@ -80,5 +80,44 @@ if ($Uninstall) {
   New-Item -ItemType Directory -Path $helper -Force | Out-Null
   Copy-Item (Join-Path $PSScriptRoot 'scripts') $helper -Recurse -Force
   Write-Host "[scripts] $helper\scripts"
+}
+
+# --- Claude Code: HOD agents, plan-pro skill, selftest, and the HOD rules block in CLAUDE.md ---
+if ($Target -in 'all','claude') {
+  $cSrc = Join-Path $PSScriptRoot 'claude'
+  $cHome = Join-Path $HomeDir '.claude'
+  if (Test-Path $cSrc) {
+    $hBegin = '<!-- hod:start -->'; $hEnd = '<!-- hod:end -->'
+    $hPattern = [regex]::Escape($hBegin) + '[\s\S]*?' + [regex]::Escape($hEnd)
+    $claudeMd = Join-Path $cHome 'CLAUDE.md'
+    $old = if (Test-Path $claudeMd) { [IO.File]::ReadAllText($claudeMd, $utf8) } else { '' }
+    $clean = [regex]::Replace($old, $hPattern, '').TrimEnd()
+    $new = $clean
+    if (-not $Uninstall) {
+      $hodBlock = [IO.File]::ReadAllText((Join-Path $cSrc 'HOD_RULES.md'), $utf8).Trim()
+      $new = (($clean, '', $hodBlock) -join "`r`n").TrimStart()
+    }
+    if ($new -and -not $new.EndsWith("`n")) { $new += "`r`n" }
+    if ($new -ne $old) {
+      if (-not (Test-Path $cHome)) { New-Item -ItemType Directory -Path $cHome -Force | Out-Null }
+      if (Test-Path $claudeMd) { $bak = "$claudeMd.bak-hod-$(Get-Date -Format 'yyyyMMdd-HHmmss')"; Copy-Item $claudeMd $bak; Write-Host "[backup] $bak" }
+      [IO.File]::WriteAllText($claudeMd, $new, $utf8)
+      Write-Host ("[{0}] {1}" -f ($(if ($Uninstall) {'removed'} else {'installed'}), $claudeMd))
+    } else { Write-Host "[skip] $claudeMd (already up to date)" }
+
+    foreach ($f in Get-ChildItem (Join-Path $cSrc 'agents') -File) {
+      $to = Join-Path $cHome "agents\$($f.Name)"
+      if ($Uninstall) { if (Test-Path $to) { Remove-Item $to -Force; Write-Host "[removed] $to" } }
+      else { New-Item -ItemType Directory -Path (Split-Path $to) -Force | Out-Null; Copy-Item $f.FullName $to -Force; Write-Host "[agent] $to" }
+    }
+    foreach ($d in Get-ChildItem (Join-Path $cSrc 'skills') -Directory) {
+      $to = Join-Path $cHome "skills\$($d.Name)"
+      if ($Uninstall) { if (Test-Path $to) { Remove-Item $to -Recurse -Force; Write-Host "[removed] $to" } }
+      else { New-Item -ItemType Directory -Path $to -Force | Out-Null; Copy-Item (Join-Path $d.FullName '*') $to -Recurse -Force; Write-Host "[skill] $to" }
+    }
+    $hodTo = Join-Path $cHome 'hod'
+    if ($Uninstall) { if (Test-Path $hodTo) { Remove-Item $hodTo -Recurse -Force; Write-Host "[removed] $hodTo" } }
+    else { New-Item -ItemType Directory -Path $hodTo -Force | Out-Null; Copy-Item (Join-Path $cSrc 'hod\*') $hodTo -Recurse -Force; Write-Host "[hod] $hodTo" }
+  }
 }
 Write-Host "Done. Start a NEW chat in each tool for the rules to load."

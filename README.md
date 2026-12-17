@@ -46,7 +46,9 @@ Or double-click **`install.cmd`**. Then open a **new chat** in your AI tool so t
 
 | Option | Command |
 |---|---|
-| Both tools (default) | `.\install.ps1` |
+| Everything (default): Codex, Antigravity, Claude Code | `.\install.ps1` |
+| Codex + Antigravity only | `.\install.ps1 -Target both` |
+| Claude Code only (HOD agents, `plan-pro`, rules in `~\.claude`) | `.\install.ps1 -Target claude` |
 | Codex only | `.\install.ps1 -Target codex` |
 | Antigravity only | `.\install.ps1 -Target antigravity` |
 | Remove everything it added | `.\install.ps1 -Uninstall` |
